@@ -31,12 +31,12 @@ Unlike the other tuned repos the build tree is `build/<toolkit>/` at the repo ro
 |---|---|
 | `env.sh` | device, toolkit and tree setup; sourced by every script |
 | `repo.env` | NCCL-only settings |
-| `common.sh`, `sync-common.sh`, `common-data/` | vendored from tuned-common; refresh with `bash tuned/sync-common.sh sync` |
+| `common.sh`, `common-data/`, `vendor.json` | vendored from tuned-common; refresh with `python3 tools/vendor.py --repo <this repo> sync`, run from a tuned-common checkout |
 | `build.sh`, `full_test.sh`, `package.sh`, `smoke_test.sh`, `release.sh`, `publish.sh` | the stages above |
 | `tests/nccl_single_rank.cu` | the functional test, compiled twice (against `libnccl_static.a` and the shared library) and run on the GPU |
 | `timed-shell.sh` | a `make SHELL` that times every recipe line of the build; `docs/build_timings.md` and `docs/build_timings/` hold the records |
 | `releases/` | tracked release notes |
-| `compliance.conf` | attestations for the checks `tools/tuned_compliance.sh` cannot make mechanically |
+| `compliance.conf` | attestations for the checks `tools/tuned_compliance.py` cannot make mechanically |
 
 ## Identity
 
