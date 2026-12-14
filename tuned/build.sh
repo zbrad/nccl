@@ -57,7 +57,13 @@ echo ""
 # dependencies, so a rebuild with different values silently reuses stale objects and a stale
 # generated nccl.h. Record them, plus a hash of any uncommitted changes, and start from an empty
 # tree when they differ. Deleting only ever happens under this repo's build/ directory.
-PARAMS="gencode=${GENCODE} suffix=${NCCL_TUNED_SUFFIX} commit=${NCCL_TUNED_COMMIT_FULL} toolkit=${TOOLKIT_ID} dirty=$(git -C "${REPODIR}" diff HEAD -- . ':!build' | sha256sum | cut -d' ' -f1)"
+# No build host paths in the library: __FILE__ in NCCL's messages and the debug info name sources as nccl/<path>,
+# not this checkout's absolute path (and the work tree, when NCCL_TUNED_WORK_DIR lies outside it). Host C++ gets it
+# through CXXFLAGS in the environment (common.mk appends an inherited CXXFLAGS; one on make's command line would
+# replace NCCL's own), nvcc through the wrapper below. It is in PARAMS, so a tree built without it starts empty.
+PREFIX_MAP="-ffile-prefix-map=${REPODIR}=nccl"
+[[ "${BUILD_DIR}/" == "${REPODIR}/"* ]] || PREFIX_MAP+=" -ffile-prefix-map=${BUILD_DIR}=nccl-work"
+PARAMS="gencode=${GENCODE} suffix=${NCCL_TUNED_SUFFIX} commit=${NCCL_TUNED_COMMIT_FULL} toolkit=${TOOLKIT_ID} prefix_map=${PREFIX_MAP// /,} dirty=$(git -C "${REPODIR}" diff HEAD -- . ':!build' | sha256sum | cut -d' ' -f1)"
 if [[ -f "${BUILD_DIR}/.params" && "$(cat "${BUILD_DIR}/.params")" != "${PARAMS}" ]]; then
     [[ "${BUILD_DIR}" == "${REPODIR}"/build/*/work/nccl ]] || { echo "ERROR: refusing to clear unexpected build dir ${BUILD_DIR}" >&2; exit 1; }
     echo "Build parameters changed since the last build here; starting from an empty tree."
@@ -68,7 +74,20 @@ fi
 # stay a bare compiler (NCCL passes "-ccbin $(CXX)" to nvcc). nvcc -dw compiles (the symmetric
 # kernels) are not cacheable: ccache does not recognise -dw as a compile. NCCL_TUNED_NO_CCACHE=1
 # builds without any of it.
-NVCC_CMD="${CUDA_HOME}/bin/nvcc"
+# nvcc runs through a wrapper named nvcc that adds the prefix map for its host compiler (which also preprocesses the
+# device pass). A flag cannot ride in NVCC itself, because common.mk runs `which $(NVCC)`, and NVCC_APPEND_FLAGS is
+# not part of ccache's hash, so cached objects without it would be reused. The wrapper is rewritten only when its
+# text changes, since ccache checks the compiler by mtime.
+NVCC_WRAP="${NCCL_TUNED_BUILD_ROOT}/nvcc-prefix-map/nvcc"
+NVCC_XFLAGS=""
+for flag in ${PREFIX_MAP}; do NVCC_XFLAGS+=" -Xcompiler=${flag}"; done
+NVCC_WRAP_TEXT=$'#!/bin/sh\n'"exec \"${CUDA_HOME}/bin/nvcc\"${NVCC_XFLAGS} \"\$@\""
+mkdir -p "${NCCL_TUNED_BUILD_ROOT}/nvcc-prefix-map"
+if [[ ! -f "${NVCC_WRAP}" || "$(cat "${NVCC_WRAP}")" != "${NVCC_WRAP_TEXT}" ]]; then
+    printf '%s\n' "${NVCC_WRAP_TEXT}" > "${NVCC_WRAP}"
+    chmod +x "${NVCC_WRAP}"
+fi
+NVCC_CMD="${NVCC_WRAP}"
 if command -v ccache >/dev/null 2>&1 && [[ -z "${NCCL_TUNED_NO_CCACHE:-}" ]]; then
     NVCC_CMD="ccache ${NVCC_CMD}"
     mkdir -p "${CCACHE_DIR}"
@@ -84,6 +103,7 @@ mkdir -p "${BUILD_DIR}" "${NCCL_TUNED_BUILD_ROOT}"
 printf '%s\n' "${PARAMS}" > "${BUILD_DIR}/.params"
 printf '%s\n' "${GPU_TUNED_VARIANT}" > "${NCCL_TUNED_BUILD_ROOT}/.variant"
 
+export CXXFLAGS="${CXXFLAGS:+${CXXFLAGS} }${PREFIX_MAP}"
 MAKE_ARGS=(
     -C "${REPODIR}"
     CXX="${CXX:-c++}"
