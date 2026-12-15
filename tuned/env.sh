@@ -112,9 +112,9 @@ nccl_tuned_assert_build_current() {
 #     Passed on make's command line by build.sh, which overrides version.mk without editing that upstream-tracked file.
 #     Library file names and the SONAME use only the numbers, and nccl.h's version macros are unchanged. ---
 NCCL_TUNED_LABEL_FILE="${NCCL_TUNED_BUILD_ROOT}/release-label"
-NCCL_TUNED_LABEL="$(cat "${NCCL_TUNED_LABEL_FILE}" 2>/dev/null || true)"      # <YYYYMMDD> or <YYYYMMDD>.<seq>, as the allocator prints it
+NCCL_TUNED_LABEL="$(cat "${NCCL_TUNED_LABEL_FILE}" 2>/dev/null || true)"      # <YYYYMMDDhhmm>, or the older <YYYYMMDD>[.<seq>], as the allocator prints it
 if [[ -n "${NCCL_TUNED_LABEL}" ]]; then
-    NCCL_TUNED_SUFFIX="-${GPU_TUNED_VARIANT}-${TOOLKIT_ID}.${NCCL_TUNED_LABEL%%.*}.$(gpu_tuned_label_seq "${NCCL_TUNED_LABEL}")"
+    NCCL_TUNED_SUFFIX="-${GPU_TUNED_VARIANT}-${TOOLKIT_ID}.$(gpu_tuned_label_text "${NCCL_TUNED_LABEL}")"
 else
     NCCL_TUNED_SUFFIX="-${GPU_TUNED_VARIANT}-${TOOLKIT_ID}"
 fi

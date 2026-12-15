@@ -56,15 +56,19 @@ ok() { echo "  ok:   $*"; }
             fi
             # the version string: <variant>-<toolkit>.<label> derived from the release tag must be what the packaged header and the
             # running library both say
-            # (tags: v0.<date>.<seq>-<variant>-<cuda>, or v<NCCL version>-<date>.<seq>-<variant>-<cuda> from tuned-common 66d7a18 on)
+            # (tags: v0.<date>.<seq>-<variant>-<cuda>, v<NCCL version>-<date>.<seq>-<variant>-<cuda> from tuned-common 66d7a18 on,
+            # or v<NCCL version>-<YYYYMMDDhhmm>-<variant>-<cuda> from tuned-common 3f0e699 on)
             TAG_VER=""
             if [[ "${RELEASE_TAG}" =~ ^v0\.([0-9]{8})\.([0-9]+)-([a-z][a-z0-9]*)-(cu[0-9]+)$ ]]; then
                 WANT_SUFFIX="-${BASH_REMATCH[3]}-${BASH_REMATCH[4]}.${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            elif [[ "${RELEASE_TAG}" =~ ^v([0-9]+(\.[0-9]+){0,3})-([0-9]{12})-([a-z][a-z0-9]*)-(cu[0-9]+)$ ]]; then
+                TAG_VER="${BASH_REMATCH[1]}"
+                WANT_SUFFIX="-${BASH_REMATCH[4]}-${BASH_REMATCH[5]}.${BASH_REMATCH[3]}"
             elif [[ "${RELEASE_TAG}" =~ ^v([0-9]+(\.[0-9]+){0,3})-([0-9]{8})\.([0-9]+)-([a-z][a-z0-9]*)-(cu[0-9]+)$ ]]; then
                 TAG_VER="${BASH_REMATCH[1]}"
                 WANT_SUFFIX="-${BASH_REMATCH[5]}-${BASH_REMATCH[6]}.${BASH_REMATCH[3]}.${BASH_REMATCH[4]}"
             else
-                WANT_SUFFIX=""; fail "release tag ${RELEASE_TAG} is neither v0.<date>.<seq>-<variant>-<cuda> nor v<version>-<date>.<seq>-<variant>-<cuda>"
+                WANT_SUFFIX=""; fail "release tag ${RELEASE_TAG} is none of v<version>-<YYYYMMDDhhmm>-<variant>-<cuda>, v<version>-<date>.<seq>-<variant>-<cuda>, v0.<date>.<seq>-<variant>-<cuda>"
             fi
             if [[ -n "${WANT_SUFFIX}" ]]; then
                 grep -q "^#define NCCL_SUFFIX \"${WANT_SUFFIX}\"" "${ROOT}/include/nccl.h" \

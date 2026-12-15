@@ -122,7 +122,7 @@ PyTorch's USE_SYSTEM_NCCL=1 USE_STATIC_NCCL=1 and for llama.cpp's static NCCL. N
 
 ## Version
 The library reports itself as \`NCCL version ${NCCL_TUNED_VERSION}${NCCL_TUNED_SUFFIX}\` (also in \`nccl.h\` as \`NCCL_SUFFIX "${NCCL_TUNED_SUFFIX}"\`):
-NCCL ${NCCL_TUNED_VERSION}, built for variant \`${GPU_TUNED_VARIANT}\` with toolkit \`${TOOLKIT_ID}\`, release label \`${LABEL%%.*}.$(gpu_tuned_label_seq "${LABEL}")\` (the same label as the tag
+NCCL ${NCCL_TUNED_VERSION}, built for variant \`${GPU_TUNED_VARIANT}\` with toolkit \`${TOOLKIT_ID}\`, release label \`$(gpu_tuned_label_text "${LABEL}")\` (the same label as the tag
 \`${RELEASE_TAG}\`). Upstream NCCL appends \`+cuda<major>.<minor>\` to this line; this fork drops it (one line in src/init.cc), because the
 suffix already names the toolkit. The numeric version code and the library file names are unchanged.
 
