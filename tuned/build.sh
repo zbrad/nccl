@@ -39,7 +39,7 @@ fi
 NCCL_TUNED_LABEL="$(gpu_tuned_allocate_date_label "${REPODIR}")" || exit 1
 mkdir -p "${NCCL_TUNED_BUILD_ROOT}"
 printf '%s\n' "${NCCL_TUNED_LABEL}" > "${NCCL_TUNED_LABEL_FILE}"
-NCCL_TUNED_SUFFIX="-${GPU_TUNED_VARIANT}-${TOOLKIT_ID}.${NCCL_TUNED_LABEL%%.*}.$(gpu_tuned_label_seq "${NCCL_TUNED_LABEL}")"
+NCCL_TUNED_SUFFIX="-${GPU_TUNED_VARIANT}-${TOOLKIT_ID}.$(gpu_tuned_label_text "${NCCL_TUNED_LABEL}")"
 export NCCL_TUNED_LABEL NCCL_TUNED_SUFFIX
 echo "Release label: ${NCCL_TUNED_LABEL} (version string ${NCCL_TUNED_VERSION}${NCCL_TUNED_SUFFIX})"
 
