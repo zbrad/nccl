@@ -34,8 +34,8 @@ if ! grep -q "zbrad/nccl tuned-builds: compile LDMC" "${REPODIR}/src/device/Make
 fi
 
 # The release label is baked into the library's version string, so it is allocated here, at every build, and recorded for the
-# other stages (env.sh reads it). It is HEAD's UTC commit date plus the lowest sequence not yet published, so a rebuild of
-# the same commit gets the same label until that sequence is published; GPU_TUNED_LABEL_SEQ=<n> chooses it offline.
+# other stages (env.sh reads it). It is the UTC clock now, one 12-digit <YYYYMMDDhhmm>, so every build carries a new
+# label; GPU_TUNED_LABEL=<YYYYMMDDhhmm> gives it instead.
 NCCL_TUNED_LABEL="$(gpu_tuned_allocate_date_label "${REPODIR}")" || exit 1
 mkdir -p "${NCCL_TUNED_BUILD_ROOT}"
 printf '%s\n' "${NCCL_TUNED_LABEL}" > "${NCCL_TUNED_LABEL_FILE}"
