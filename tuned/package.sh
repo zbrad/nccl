@@ -4,10 +4,10 @@
 # the license and a BUILD_INFO file. It does not ship libnccl.so: a shared library of ours would
 # need its own unique SONAME next to NVIDIA's libnccl.so.2 (docs/VERSIONING.md, tuned-common).
 #
-# Names follow tuned-common's native scheme (date label from HEAD's UTC commit date plus the
-# lowest unused sequence among origin's tags; GPU_TUNED_LABEL_SEQ=0 skips the lookup):
-#   tag      v0.<YYYYMMDD>.<seq>-<variant>-cu<cuda>
-#   tarball  nccl-tuned-<nccl version>-<variant>-cu<cuda>-<YYYYMMDD>[.<seq>].tar.gz
+# Names follow tuned-common's native scheme (the label is the UTC clock now, one 12-digit <YYYYMMDDhhmm>;
+# GPU_TUNED_LABEL=<YYYYMMDDhhmm> gives it; releases before 2026-12-15 were v0.<YYYYMMDD>.<seq>-...):
+#   tag      v<nccl version>-<YYYYMMDDhhmm>-<variant>-cu<cuda>
+#   tarball  nccl-tuned-<nccl version>-<variant>-cu<cuda>-<YYYYMMDDhhmm>.tar.gz
 #
 # Publishes only when run without NCCL_TUNED_NO_PUBLISH; tuned/release.sh sets it and publishes
 # after verifying the tarball. Run directly, it publishes — prefer release.sh.
@@ -37,7 +37,8 @@ export PATH="${CUDA_HOME}/bin:${PATH}"
 gpu_tuned_verify_arch "${STATIC}" "${GPU_TUNED_CUDA_ARCH}"
 
 LABEL="$(gpu_tuned_allocate_date_label "${REPODIR}")" || exit 1
-RELEASE_TAG="$(gpu_tuned_native_tag "${GPU_TUNED_VARIANT}" "${TOOLKIT_ID}" "${LABEL}")" || exit 1
+# The v0. form cannot carry a stamp, so the tag leads with NCCL's version, as on the per-toolkit branches.
+RELEASE_TAG="$(gpu_tuned_native_tag "${GPU_TUNED_VARIANT}" "${TOOLKIT_ID}" "${LABEL}" "${NCCL_TUNED_VERSION}")" || exit 1
 NAME="nccl-tuned-${NCCL_TUNED_VERSION}-${GPU_TUNED_VARIANT}-${TOOLKIT_ID}-${LABEL}"
 RELEASE_TITLE="NCCL ${NCCL_TUNED_VERSION} (${NCCL_TUNED_DESCRIBE}) — ${GPU_TUNED_HW_LABEL} (${TOOLKIT_ID}), ${LABEL}"
 

@@ -49,8 +49,8 @@ git merge-base --is-ancestor "${GPU_TUNED_UPSTREAM_REF}" HEAD || fail "HEAD does
 ok "HEAD contains ${GPU_TUNED_UPSTREAM_REF}"
 grep -q "zbrad/nccl tuned-builds: compile LDMC" src/device/Makefile || fail "single-arch fix marker missing from src/device/Makefile"
 ok "single-arch fix present"
-if [[ ${PUBLISH} -eq 1 && -n "${GPU_TUNED_LABEL_SEQ:-}" ]]; then
-    fail "GPU_TUNED_LABEL_SEQ is set; publishing must read origin's tags for the sequence"
+if [[ ${PUBLISH} -eq 1 && -n "${GPU_TUNED_LABEL:-}" ]]; then
+    fail "GPU_TUNED_LABEL is set; a published label is the clock's, not a chosen one"
 fi
 
 # --- build + package ---
